@@ -1,0 +1,11 @@
+Django>=5.0
+djangorestframework
+django-cors-headers
+djangorestframework-simplejwt
+psycopg2-binary
+python-dotenv
+google-api-python-client
+google-auth
+google-auth-oauthlib
+scikit-learn
+numpy

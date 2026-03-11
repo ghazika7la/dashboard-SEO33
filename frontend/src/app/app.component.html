@@ -1,0 +1,146 @@
+<main class="shell">
+  <section class="hero">
+    <h1>SEO Pulse Board</h1>
+    <p>Analysez le trafic organique, les pages cles, le taux de rebond et les mots-cles performants en temps reel.</p>
+  </section>
+
+  <section class="auth" *ngIf="!token">
+    <h2>Connexion</h2>
+    <div class="auth-grid">
+      <label>
+        Utilisateur
+        <input [(ngModel)]="username" type="text" placeholder="admin" />
+      </label>
+      <label>
+        Mot de passe
+        <input [(ngModel)]="password" type="password" placeholder="********" />
+      </label>
+    </div>
+    <button (click)="login()">Se connecter</button>
+    <p class="error" *ngIf="loginError">{{ loginError }}</p>
+  </section>
+
+  <section *ngIf="token" class="dashboard">
+    <header class="toolbar">
+      <div class="toolbar-filters">
+        <label>
+          Debut
+          <input type="date" [(ngModel)]="filters.start_date" />
+        </label>
+        <label>
+          Fin
+          <input type="date" [(ngModel)]="filters.end_date" />
+        </label>
+        <label>
+          Page
+          <input type="text" [(ngModel)]="filters.page" placeholder="https://monsite.com/blog/seo ou /blog/seo" />
+        </label>
+        <label>
+          Source
+          <select [(ngModel)]="filters.source">
+            <option value="">Toutes</option>
+            <option value="organic">Organique</option>
+            <option value="direct">Direct</option>
+            <option value="social">Social</option>
+            <option value="referral">Referral</option>
+          </select>
+        </label>
+      </div>
+      <div class="toolbar-actions">
+        <button (click)="loadDashboard()">Appliquer filtres</button>
+        <button (click)="validatePageInput()">Verifier URL</button>
+        <button (click)="syncGoogleData()">Sync Google</button>
+        <button (click)="generateRecommendations()" [disabled]="generating">
+          {{ generating ? 'Generation...' : 'Generer recommandations IA' }}
+        </button>
+        <button class="ghost" (click)="logout()">Deconnexion</button>
+      </div>
+    </header>
+
+    <p *ngIf="urlValidationMessage" class="url-check" [class.error]="urlValidationError">
+      {{ urlValidationMessage }}
+    </p>
+
+    <section class="cards">
+      <article>
+        <h3>Sessions</h3>
+        <strong>{{ cards.sessions }}</strong>
+      </article>
+      <article>
+        <h3>Utilisateurs</h3>
+        <strong>{{ cards.users }}</strong>
+      </article>
+      <article>
+        <h3>Pages vues</h3>
+        <strong>{{ cards.page_views }}</strong>
+      </article>
+      <article>
+        <h3>Taux de rebond moyen</h3>
+        <strong>{{ cards.avg_bounce_rate }}%</strong>
+      </article>
+    </section>
+
+    <section class="charts">
+      <article>
+        <h3>Trafic organique dans le temps</h3>
+        <div class="chart-box">
+          <canvas baseChart [data]="trafficChartData" [options]="trafficChartOptions" [type]="'line'"></canvas>
+        </div>
+      </article>
+      <article>
+        <h3>Top mots-cles (clics)</h3>
+        <div class="chart-box">
+          <canvas baseChart [data]="keywordChartData" [type]="'doughnut'"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section class="tables">
+      <article>
+        <h3>Pages les plus consultees</h3>
+        <table>
+          <thead>
+            <tr><th>Page</th><th>Vues</th><th>Sessions</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let page of topPages">
+              <td>{{ page.page_url }}</td>
+              <td>{{ page.total_views }}</td>
+              <td>{{ page.total_sessions }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+      <article>
+        <h3>Mots-cles performants</h3>
+        <table>
+          <thead>
+            <tr><th>Mot-cle</th><th>Clics</th><th>CTR</th><th>Position</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of topKeywords">
+              <td>{{ row.keyword }}</td>
+              <td>{{ row.clicks }}</td>
+              <td>{{ row.ctr }}%</td>
+              <td>{{ row.average_position }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+
+    <section class="recommendations">
+      <h3>Recommandations SEO IA</h3>
+      <div class="reco-list">
+        <article *ngFor="let rec of recommendations">
+          <header>
+            <strong>{{ rec.title }}</strong>
+            <span [class]="'badge ' + rec.priority">{{ rec.priority }}</span>
+          </header>
+          <p>{{ rec.recommendation }}</p>
+          <small>{{ rec.page_url }} | confiance: {{ rec.confidence }}</small>
+        </article>
+      </div>
+    </section>
+  </section>
+</main>
