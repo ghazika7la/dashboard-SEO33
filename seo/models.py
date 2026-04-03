@@ -13,10 +13,10 @@ class Site(models.Model):
 
 class TrafficMetric(models.Model):
 	SOURCE_CHOICES = (
-		("organic", "Organic"),
+		("organic", "Organique"),
 		("direct", "Direct"),
 		("social", "Social"),
-		("referral", "Referral"),
+		("referral", "Referent"),
 	)
 
 	site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="traffic_metrics")
@@ -63,9 +63,9 @@ class KeywordMetric(models.Model):
 
 class SeoRecommendation(models.Model):
 	PRIORITY_CHOICES = (
-		("high", "High"),
-		("medium", "Medium"),
-		("low", "Low"),
+		("high", "Elevee"),
+		("medium", "Moyenne"),
+		("low", "Faible"),
 	)
 
 	site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="recommendations")

@@ -6,12 +6,12 @@ from seo.models import KeywordMetric, Site, TrafficMetric
 
 
 class Command(BaseCommand):
-    help = "Populate the database with demo SEO metrics."
+    help = "Remplit la base de donnees avec des metriques SEO de demonstration."
 
     def handle(self, *args, **options):
         site, _ = Site.objects.get_or_create(
             domain="https://example.com",
-            defaults={"name": "Demo Site"},
+            defaults={"name": "Site de demonstration"},
         )
 
         today = date.today()
@@ -64,4 +64,4 @@ class Command(BaseCommand):
                     },
                 )
 
-        self.stdout.write(self.style.SUCCESS("Demo SEO data seeded successfully."))
+        self.stdout.write(self.style.SUCCESS("Donnees SEO de demonstration ajoutees avec succes."))

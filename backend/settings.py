@@ -1,12 +1,37 @@
 """Django settings for the SEO analytics dashboard."""
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
 
+
+def _patch_django_context_copy_for_py314() -> None:
+    """Work around Django template context copy issue on Python 3.14."""
+    if sys.version_info < (3, 14):
+        return
+
+    from copy import copy as _copy
+    from django.template.context import BaseContext, Context
+
+    def _base_context_copy(self):
+        duplicate = self.__class__.__new__(self.__class__)
+        duplicate.__dict__ = self.__dict__.copy()
+        duplicate.dicts = self.dicts[:]
+        return duplicate
+
+    def _context_copy(self):
+        duplicate = _base_context_copy(self)
+        duplicate.render_context = _copy(self.render_context)
+        return duplicate
+
+    BaseContext.__copy__ = _base_context_copy
+    Context.__copy__ = _context_copy
+
 load_dotenv()
+_patch_django_context_copy_for_py314()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent

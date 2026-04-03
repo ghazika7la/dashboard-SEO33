@@ -1,0 +1,217 @@
+<main class="min-h-screen bg-grid-glow">
+  <div class="mx-auto max-w-7xl px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+    <header class="mb-6 rounded-2xl border border-slate-200 bg-white/95 px-4 py-4 shadow-soft backdrop-blur sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">Dashboard Professionnel</p>
+          <h1 class="text-2xl font-bold text-slate-900">Trafic Web Overview</h1>
+          <p class="mt-1 text-sm text-slate-500">Bienvenue, {{ userName }}. Donnees Google synchronisees.</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a
+            *ngIf="isSuperuser"
+            routerLink="/admin/users"
+            class="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-100"
+          >
+            Gerer utilisateurs
+          </a>
+          <button
+            (click)="logout()"
+            class="rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-slate-700"
+          >
+            Deconnexion
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="rounded-3xl border border-slate-200 bg-white p-4 shadow-soft sm:p-6">
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Date debut
+          <input
+            type="date"
+            [(ngModel)]="filters.startDate"
+            class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+          />
+        </label>
+
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Date fin
+          <input
+            type="date"
+            [(ngModel)]="filters.endDate"
+            class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+          />
+        </label>
+
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500 md:col-span-2 xl:col-span-2">
+          Filtrer par page
+          <input
+            type="text"
+            [(ngModel)]="filters.pageQuery"
+            placeholder="/blog/seo-guide"
+            class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+          />
+        </label>
+
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Source
+          <select
+            [(ngModel)]="filters.source"
+            class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+          >
+            <option *ngFor="let source of sourceOptions" [value]="source.value">{{ source.label }}</option>
+          </select>
+        </label>
+
+        <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Tri principal
+          <select
+            [(ngModel)]="sortKey"
+            class="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+          >
+            <option value="date">Date</option>
+            <option value="visitors">Visiteurs</option>
+            <option value="pageViews">Pages vues</option>
+            <option value="sessions">Sessions</option>
+            <option value="bounceRate">Taux de rebond</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button
+          (click)="applyFilters()"
+          class="rounded-xl bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-brand-700"
+        >
+          Appliquer
+        </button>
+        <button
+          (click)="validatePageInput()"
+          class="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 transition hover:-translate-y-0.5 hover:bg-brand-50"
+        >
+          Verifier l URL
+        </button>
+        <button
+          (click)="sortDirection = sortDirection === 'asc' ? 'desc' : 'asc'; applyFilters()"
+          class="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 ring-1 ring-slate-300 transition hover:-translate-y-0.5 hover:bg-slate-100"
+        >
+          Sens: {{ sortDirection === 'asc' ? 'Croissant' : 'Decroissant' }}
+        </button>
+        <button
+          (click)="resetFilters()"
+          class="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-200 transition hover:-translate-y-0.5 hover:bg-rose-50"
+        >
+          Reinitialiser
+        </button>
+      </div>
+
+      <p
+        *ngIf="urlValidationMessage"
+        class="mt-4 rounded-xl px-3 py-2 text-sm font-medium"
+        [ngClass]="urlValidationError ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'"
+      >
+        {{ urlValidationMessage }}
+      </p>
+    </section>
+
+    <section class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Visiteurs</p>
+        <p class="mt-2 text-3xl font-bold text-slate-900">{{ viewModel.cards.visitors }}</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pages vues</p>
+        <p class="mt-2 text-3xl font-bold text-slate-900">{{ viewModel.cards.pageViews }}</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sessions</p>
+        <p class="mt-2 text-3xl font-bold text-slate-900">{{ viewModel.cards.sessions }}</p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Taux de rebond moyen</p>
+        <p class="mt-2 text-3xl font-bold text-slate-900">{{ viewModel.cards.bounceRate }}%</p>
+      </article>
+    </section>
+
+    <section class="mt-6 grid gap-4 xl:grid-cols-3">
+      <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm xl:col-span-2">
+        <h3 class="mb-4 text-lg font-semibold text-slate-900">Evolution du trafic</h3>
+        <div class="h-72 sm:h-80">
+          <canvas baseChart [data]="trafficChartData" [type]="'line'"></canvas>
+        </div>
+      </article>
+
+      <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <h3 class="mb-4 text-lg font-semibold text-slate-900">Sources de trafic</h3>
+        <div class="h-72 sm:h-80">
+          <canvas baseChart [data]="sourceChartData" [type]="'doughnut'"></canvas>
+        </div>
+      </article>
+    </section>
+
+    <section class="mt-6 grid gap-4 xl:grid-cols-2">
+      <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-4 py-3">
+          <h3 class="text-base font-semibold text-slate-900">Top pages (filtrees)</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th class="px-4 py-3">Page</th>
+                <th class="px-4 py-3">Visiteurs</th>
+                <th class="px-4 py-3">Pages vues</th>
+                <th class="px-4 py-3">Sessions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let page of viewModel.topPages" class="border-t border-slate-100 hover:bg-slate-50/70">
+                <td class="px-4 py-3 font-medium text-slate-700">{{ page.page }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ page.visitors }}</td>
+                <td class="px-4 py-3 font-semibold text-slate-900">{{ page.pageViews }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ page.sessions }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="border-b border-slate-100 px-4 py-3">
+          <h3 class="text-base font-semibold text-slate-900">Données detaillees</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th class="px-4 py-3">
+                  <button class="font-semibold" (click)="changeSorting('date')">Date</button>
+                </th>
+                <th class="px-4 py-3">Page</th>
+                <th class="px-4 py-3">Source</th>
+                <th class="px-4 py-3">
+                  <button class="font-semibold" (click)="changeSorting('visitors')">Visiteurs</button>
+                </th>
+                <th class="px-4 py-3">
+                  <button class="font-semibold" (click)="changeSorting('pageViews')">Pages vues</button>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of viewModel.rows | slice:0:15" class="border-t border-slate-100 hover:bg-slate-50/70">
+                <td class="px-4 py-3 text-slate-700">{{ row.date }}</td>
+                <td class="max-w-[180px] truncate px-4 py-3 text-slate-700">{{ row.page }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ sourceLabel(row.source) }}</td>
+                <td class="px-4 py-3 font-semibold text-slate-900">{{ row.visitors }}</td>
+                <td class="px-4 py-3 text-slate-700">{{ row.pageViews }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </div>
+</main>

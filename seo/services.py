@@ -14,7 +14,7 @@ class ContentIssue:
 
 
 class SeoNlpService:
-    """Generate actionable recommendations from historic SEO signals."""
+    """Genere des recommandations actionnables a partir des signaux SEO historiques."""
 
     def __init__(self, site: Site) -> None:
         self.site = site

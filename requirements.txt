@@ -1,8 +1,9 @@
-Django>=5.0
+Django>=5.0,<5.1
 djangorestframework
 django-cors-headers
 djangorestframework-simplejwt
 psycopg2-binary
+mysqlclient
 python-dotenv
 google-api-python-client
 google-auth

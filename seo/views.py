@@ -1,15 +1,42 @@
 from datetime import datetime
+import re
 
+from django.contrib.auth.models import User
 from django.db.models import Sum
 from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.permissions import BasePermission
 from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+from django.conf import settings
 
 from .google_services import GoogleDataService
 from .models import KeywordMetric, SeoRecommendation, Site, TrafficMetric
-from .serializers import KeywordMetricSerializer, SeoRecommendationSerializer, TrafficMetricSerializer
+from .serializers import (
+	AdminUserSerializer,
+	CurrentUserSerializer,
+	KeywordMetricSerializer,
+	SeoRecommendationSerializer,
+	TrafficMetricSerializer,
+)
 from .services import SeoNlpService, compute_overview
+
+
+def _generate_username_from_email(email: str) -> str:
+	base = email.split("@")[0].strip().lower()
+	base = re.sub(r"[^a-z0-9._-]", "", base)
+	if not base:
+		base = "user"
+
+	username = base
+	index = 1
+	while User.objects.filter(username=username).exists():
+		username = f"{base}{index}"
+		index += 1
+
+	return username
 
 
 def _parse_date(raw_value: str | None):
@@ -38,6 +65,11 @@ def _base_traffic_queryset(request):
 		queryset = queryset.filter(source=source)
 
 	return queryset
+
+
+class IsSuperUser(BasePermission):
+	def has_permission(self, request, view):
+		return bool(request.user and request.user.is_authenticated and request.user.is_superuser)
 
 
 class DashboardOverviewView(APIView):
@@ -115,7 +147,8 @@ class GoogleSyncView(APIView):
 	permission_classes = [IsAdminUser]
 
 	def post(self, request):
-		site, _ = Site.objects.get_or_create(name="Mon site", domain="https://example.com")
+		site_url = settings.GOOGLE_SEARCH_CONSOLE_SITE_URL or "https://example.com"
+		site, _ = Site.objects.get_or_create(name="Mon site", domain=site_url)
 		service = GoogleDataService()
 
 		analytics_rows = service.collect_analytics()
@@ -159,3 +192,80 @@ class GoogleSyncView(APIView):
 			},
 			status=status.HTTP_200_OK,
 		)
+
+
+class RegisterView(APIView):
+	permission_classes = [AllowAny]
+	authentication_classes = []
+
+	def post(self, request):
+		name = (request.data.get("name") or "").strip()
+		email = (request.data.get("email") or "").strip().lower()
+		password = request.data.get("password") or ""
+
+		if not name or not email or not password:
+			return Response({"detail": "Nom, email et mot de passe sont requis."}, status=status.HTTP_400_BAD_REQUEST)
+
+		if len(password) < 8:
+			return Response({"detail": "Le mot de passe doit contenir au moins 8 caracteres."}, status=status.HTTP_400_BAD_REQUEST)
+
+		if User.objects.filter(email=email).exists():
+			return Response({"detail": "Un compte existe deja avec cet email."}, status=status.HTTP_400_BAD_REQUEST)
+
+		username = _generate_username_from_email(email)
+		name_parts = name.split()
+		first_name = name_parts[0] if name_parts else ""
+		last_name = " ".join(name_parts[1:]) if len(name_parts) > 1 else ""
+
+		user = User.objects.create_user(
+			username=username,
+			email=email,
+			password=password,
+			first_name=first_name,
+			last_name=last_name,
+		)
+
+		refresh = RefreshToken.for_user(user)
+
+		return Response(
+			{
+				"id": user.id,
+				"username": user.username,
+				"email": user.email,
+				"is_staff": user.is_staff,
+				"is_superuser": user.is_superuser,
+				"access": str(refresh.access_token),
+				"refresh": str(refresh),
+			},
+			status=status.HTTP_201_CREATED,
+		)
+
+
+class CurrentUserView(APIView):
+	def get(self, request):
+		serializer = CurrentUserSerializer(request.user)
+		return Response(serializer.data)
+
+
+class AdminUserListView(APIView):
+	permission_classes = [IsSuperUser]
+
+	def get(self, request):
+		users = User.objects.all().order_by("id")
+		serializer = AdminUserSerializer(users, many=True)
+		return Response(serializer.data)
+
+
+class AdminUserDetailView(APIView):
+	permission_classes = [IsSuperUser]
+
+	def patch(self, request, user_id: int):
+		try:
+			user = User.objects.get(pk=user_id)
+		except User.DoesNotExist:
+			return Response({"detail": "Utilisateur introuvable."}, status=status.HTTP_404_NOT_FOUND)
+
+		serializer = AdminUserSerializer(user, data=request.data, partial=True)
+		serializer.is_valid(raise_exception=True)
+		serializer.save()
+		return Response(serializer.data)

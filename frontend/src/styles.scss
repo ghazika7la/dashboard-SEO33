@@ -1,13 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&display=swap');
 
-* {
-	box-sizing: border-box;
-}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-html,
-body {
-	margin: 0;
-	font-family: 'Manrope', sans-serif;
-	background: radial-gradient(circle at top right, #e9f6ff 0%, #f4faf6 45%, #fffaf2 100%);
-	color: #1c2f37;
+@layer base {
+	* {
+		@apply box-border;
+	}
+
+	html,
+	body {
+		@apply m-0 min-h-full bg-slate-50 font-sans text-slate-800 antialiased;
+	}
 }

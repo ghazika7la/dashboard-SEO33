@@ -21,6 +21,18 @@ export interface DashboardOverviewResponse {
   top_keywords: Array<{ keyword: string; clicks: number; ctr: number; average_position: number }>;
 }
 
+export interface TrafficMetricResponse {
+  id: number;
+  date: string;
+  page_url: string;
+  source: string;
+  sessions: number;
+  users: number;
+  page_views: number;
+  bounce_rate: number;
+  average_session_duration: number;
+}
+
 export interface Recommendation {
   id: number;
   title: string;
@@ -58,6 +70,20 @@ export class DashboardApiService {
     });
 
     return this.http.get<DashboardOverviewResponse>(`${this.apiBase}/dashboard/overview/`, {
+      params,
+      headers: this.authHeaders(token),
+    });
+  }
+
+  getTraffic(filters: DashboardFilters, token: string): Observable<TrafficMetricResponse[]> {
+    let params = new HttpParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) {
+        params = params.set(key, value);
+      }
+    });
+
+    return this.http.get<TrafficMetricResponse[]>(`${this.apiBase}/dashboard/traffic/`, {
       params,
       headers: this.authHeaders(token),
     });
